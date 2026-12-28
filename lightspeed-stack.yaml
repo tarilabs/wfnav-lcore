@@ -75,6 +75,18 @@ ogx:
             table_name: connectors
             backend: sql_default
 
+# The agent loop reloads prior Responses turns from this step store.
+agent_step_persistence:
+  type: sqlite
+  sqlite:
+    db_path: ${env.WFNAV_AGENT_STEPS_DB:=/tmp/wfnav-agent-steps.db}
+
+# Local auth is disabled. ask.py supplies the oc token in MCP-HEADERS because
+# rhoai-mcp uses Authorization: client.
+# In-cluster, enable service.auth_enabled, set authentication.module to k8s,
+# and set rhoai-mcp authorization_headers.Authorization to kubernetes. Lightspeed
+# validates the incoming user bearer and forwards it to MCP. Verify the OAuth
+# token works for Lightspeed authentication and rhoai-mcp Kubernetes API calls.
 authentication:
   module: noop
 

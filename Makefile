@@ -22,6 +22,7 @@ native: check-config
 	@mkdir -p -m 700 .local
 	LCORE_BIND_HOST=127.0.0.1 LCORE_BIND_PORT="$(PORT)" OTEL_SDK_DISABLED=true \
 		SQL_STORE_PATH="$(CURDIR)/.local/sql.db" KV_STORE_PATH="$(CURDIR)/.local/kv.db" \
+		WFNAV_AGENT_STEPS_DB="$(CURDIR)/.local/agent-steps.db" \
 		WFNAV_FILES="$(CURDIR)/.local/files" \
 		uv run --project "$(STACK_DIR)" --frozen --no-dev --group ogxlibdev --python 3.12 \
 		python "$(STACK_DIR)/src/lightspeed_stack.py" -c "$(CURDIR)/lightspeed-stack.yaml" \
