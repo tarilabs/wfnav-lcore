@@ -1,0 +1,106 @@
+name: RHOAI Local Agent
+
+service:
+  host: ${env.LCORE_BIND_HOST:=127.0.0.1}
+  port: ${env.LCORE_BIND_PORT:=8080}
+  auth_enabled: false
+  workers: 1
+  color_log: true
+  access_log: true
+
+ogx:
+  use_as_library_client: true
+  config:
+    baseline: empty
+    native_override:
+      version: 2
+      distro_name: starter
+      apis:
+        - responses
+        - inference
+        - tool_runtime
+        - vector_io
+        - files
+        - file_processors
+      providers:
+        tool_runtime:
+          - config: {}
+            provider_id: model-context-protocol
+            provider_type: remote::model-context-protocol
+        vector_io:
+          - config:
+              persistence:
+                namespace: vector_io::faiss
+                backend: kv_default
+            provider_id: faiss
+            provider_type: inline::faiss
+        files:
+          - config:
+              metadata_store:
+                table_name: files_metadata
+                backend: sql_default
+              storage_dir: ${env.WFNAV_FILES:=/tmp/wfnav-files}
+            provider_id: meta-reference-files
+            provider_type: inline::localfs
+        file_processors:
+          - provider_id: pypdf
+            provider_type: inline::pypdf
+            config:
+              default_chunk_size_tokens: 800
+              default_chunk_overlap_tokens: 400
+        responses:
+          - config:
+              persistence:
+                responses:
+                  table_name: agents_responses
+                  backend: sql_default
+            provider_id: meta-reference
+            provider_type: inline::builtin
+      storage:
+        backends:
+          sql_default:
+            type: sql_sqlite
+            db_path: ${env.SQL_STORE_PATH:=/tmp/wfnav-sql.db}
+          kv_default:
+            type: kv_sqlite
+            db_path: ${env.KV_STORE_PATH:=/tmp/wfnav-kv.db}
+        stores:
+          metadata:
+            namespace: registry
+            backend: kv_default
+          inference:
+            table_name: inference_store
+            backend: sql_default
+          connectors:
+            table_name: connectors
+            backend: sql_default
+
+authentication:
+  module: noop
+
+user_data_collection:
+  feedback_enabled: false
+  transcripts_enabled: false
+
+inference:
+  default_provider: openai
+  default_model: rits/zai-org/glm-5-3
+  providers:
+    - type: openai
+      config:
+        base_url: https://api.enmaas.devshift.net/v1
+        api_key: ${env.ENMAAS_API_KEY}
+      allowed_models:
+        - rits/zai-org/glm-5-3
+
+mcp_servers:
+  - name: rhoai-mcp
+    url: ${env.RHOAI_MCP_BASE_URL}/mcp
+    authorization_headers:
+      Authorization: client
+
+customization:
+  system_prompt: >-
+    You are an OpenShift AI assistant. Use the RHOAI MCP tools to inspect
+    cluster resources and answer from observed results. Ask for confirmation
+    before creating, changing, or deleting cluster resources.
