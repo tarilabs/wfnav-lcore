@@ -21,14 +21,12 @@ Use the SHA tag in deployment.yaml to select a specific build.
 
 ## Provision
 
-A cluster administrator creates the project and applies cluster RBAC once.
-Use an existing group in deploy/rbac/access.yaml or provision
-`wfnav-lcore-users`. The root Kustomization targets `rhoai-wfnav`.
+The `rhoai-wfnav` project must exist before deployment. If missing, run
+`oc new-project rhoai-wfnav`.
 
-```sh
-oc new-project rhoai-wfnav
-oc apply -f deploy/rbac/
-```
+The root Kustomization requires permission to manage cluster RBAC and
+backend resources. Provision `wfnav-lcore-users` or set an existing group in
+`deploy/rbac/access.yaml`.
 
 The backend ServiceAccount uses system:auth-delegator for TokenReview and
 SubjectAccessReview. Consumers need GET on the cluster-wide virtual URL
@@ -45,7 +43,8 @@ trailing slash or /mcp.
 
 ```sh
 oc -n rhoai-wfnav create configmap wfnav-lcore-endpoints \
-  --from-literal=RHOAI_MCP_BASE_URL="${RHOAI_MCP_BASE_URL:?}"
+  --from-literal=RHOAI_MCP_BASE_URL="${RHOAI_MCP_BASE_URL:?}" \
+  --dry-run=client -o yaml | oc apply -f -
 oc apply -k .
 oc -n rhoai-wfnav rollout status deployment/wfnav-lcore --timeout=10m
 ```
@@ -91,8 +90,10 @@ Move kustomization.yaml into deploy/ once the image includes the YAML
 and the deployment .env moves there too.
 
 One replica uses SQLite on a 5 GiB PVC. Recreate rollouts interrupt service.
-The PVC retains conversations across restarts. Deleting the Kustomization
-also deletes the PVC and can destroy stored data.
+The PVC retains conversations across restarts.
+
+`oc delete -k .` leaves the namespace intact. It removes cluster RBAC
+and the backend, including the PVC, which can destroy stored conversations.
 
 ## GHCR retention
 
