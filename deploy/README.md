@@ -38,15 +38,13 @@ or export). Kustomize stores all entries in one Secret. The Deployment
 injects only ENMAAS_API_KEY. Keep rendered manifests private.
 Local Make targets still read exported shell variables.
 
-Export RHOAI_MCP_BASE_URL as the trusted MCP HTTPS origin without a
-trailing slash or /mcp.
+Log in to the target cluster with `oc`. The deployment reads the HTTPS
+Route `rhoai-mcp/rhoai-mcp` from the active context, updates the
+`wfnav-lcore-endpoints` ConfigMap, applies the root Kustomization and
+waits for rollout. The backend forwards user tokens to this Route.
 
 ```sh
-oc -n rhoai-wfnav create configmap wfnav-lcore-endpoints \
-  --from-literal=RHOAI_MCP_BASE_URL="${RHOAI_MCP_BASE_URL:?}" \
-  --dry-run=client -o yaml | oc apply -f -
-oc apply -k .
-oc -n rhoai-wfnav rollout status deployment/wfnav-lcore --timeout=10m
+make deploy
 ```
 
 ## Verify
@@ -76,10 +74,11 @@ The prompt alone cannot enforce confirmation of writes.
 ## Updates
 
 The root Kustomization reads the same lightspeed-stack.yaml as local runs.
-The ConfigMap mount is temporary for fast iteration. Run `oc apply -k .`
-after edits. Changes to the YAML or any .env value trigger pod replacement.
+The ConfigMap mount is temporary for fast iteration. Run `make deploy`
+after edits. Changes to the YAML, any .env value or the MCP Route host
+trigger pod replacement.
 Retire old generated Secrets after verifying the rollout.
-For image-only updates on `latest` or endpoint changes, run
+For image-only updates on `latest`, run
 `oc -n rhoai-wfnav rollout restart deployment/wfnav-lcore`.
 
 Once stable, copy lightspeed-stack.yaml into the image at

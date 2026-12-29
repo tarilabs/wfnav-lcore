@@ -9,10 +9,27 @@ QUESTION ?= Which data science projects are available on my cluster?
 export QUESTION MCP_ROUTE_IP RHOAI_MCP_BASE_URL
 
 .DEFAULT_GOAL := help
-.PHONY: help start stop logs status ask native check-config
+.PHONY: help deploy start stop logs status ask native check-config
 
 help:
-	@printf '%s\n' 'make native | start | stop | logs | status | ask [QUESTION="..."]'
+	@printf '%s\n' 'make deploy | native | start | stop | logs | status | ask [QUESTION="..."]'
+
+deploy:
+	@set -eo pipefail; \
+		host=$$(oc -n rhoai-mcp get route rhoai-mcp \
+			-o go-template='{{if and .spec.tls.termination .spec.host}}{{.spec.host}}{{end}}'); \
+		: "$${host:?The rhoai-mcp Route needs a TLS host}"; \
+		url="https://$$host"; \
+		previous=$$(oc -n rhoai-wfnav get configmap wfnav-lcore-endpoints \
+			--ignore-not-found -o jsonpath='{.data.RHOAI_MCP_BASE_URL}'); \
+		oc -n rhoai-wfnav create configmap wfnav-lcore-endpoints \
+			--from-literal=RHOAI_MCP_BASE_URL="$$url" --dry-run=client -o yaml | \
+			oc -n rhoai-wfnav apply -f -; \
+		oc apply -k .; \
+		if [[ -n "$$previous" && "$$previous" != "$$url" ]]; then \
+			oc -n rhoai-wfnav rollout restart deployment/wfnav-lcore; \
+		fi
+	oc -n rhoai-wfnav rollout status deployment/wfnav-lcore --timeout=10m
 
 check-config:
 	@test -n "$${ENMAAS_API_KEY}" || { echo 'Export ENMAAS_API_KEY first.' >&2; exit 1; }
