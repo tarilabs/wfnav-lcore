@@ -12,6 +12,9 @@ Lightspeed Core Stack with RHOAI MCP and EnMaaS GLM. Configuration follows
 
 ## Run
 
+Native and Podman runs serve HTTP on loopback. Only the OpenShift
+deployment enables service TLS. Local runs need no OpenShift service CA.
+
 Requires Make, Python 3, and `oc` logged into the target cluster.
 Export `ENMAAS_API_KEY` in the calling shell. No key file is required.
 Set `RHOAI_MCP_BASE_URL` to the current route origin for native and Podman runs.

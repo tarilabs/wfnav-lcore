@@ -9,10 +9,10 @@ QUESTION ?= Which data science projects are available on my cluster?
 export QUESTION MCP_ROUTE_IP RHOAI_MCP_BASE_URL
 
 .DEFAULT_GOAL := help
-.PHONY: help deploy start stop logs status ask native check-config
+.PHONY: help deploy start stop logs status ask cluster-ask native check-config
 
 help:
-	@printf '%s\n' 'make deploy | native | start | stop | logs | status | ask [QUESTION="..."]'
+	@printf '%s\n' 'make deploy | native | start | stop | logs | status | ask | cluster-ask [QUESTION="..."]'
 
 deploy:
 	@set -eo pipefail; \
@@ -72,3 +72,6 @@ status:
 
 ask:
 	@LCORE_URL="http://127.0.0.1:$(PORT)" python3 scripts/ask.py
+
+cluster-ask:
+	@python3 scripts/ask.py --cluster

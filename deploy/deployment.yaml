@@ -33,11 +33,15 @@ spec:
             capabilities:
               drop: [ALL]
           ports:
-            - name: http
-              containerPort: 8080
+            - name: https
+              containerPort: 8443
           env:
             - name: LCORE_BIND_HOST
               value: "0.0.0.0"
+            - name: LCORE_BIND_PORT
+              value: "8443"
+            - name: WFNAV_SERVICE_TLS
+              value: "true"
             - name: LCORE_AUTH_ENABLED
               value: "true"
             - name: LCORE_AUTH_MODULE
@@ -77,21 +81,27 @@ spec:
           startupProbe:
             httpGet:
               path: /readiness
-              port: http
+              port: https
+              scheme: HTTPS
             failureThreshold: 60
             periodSeconds: 5
             timeoutSeconds: 5
           readinessProbe:
             httpGet:
               path: /readiness
-              port: http
+              port: https
+              scheme: HTTPS
             timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /liveness
-              port: http
+              port: https
+              scheme: HTTPS
             timeoutSeconds: 5
           volumeMounts:
+            - name: tls
+              mountPath: /etc/wfnav/tls
+              readOnly: true
             # Temporary for fast iteration. Remove when the image versions
             # the runtime and lightspeed-stack.yaml together.
             - name: config
@@ -103,6 +113,9 @@ spec:
             - name: scratch
               mountPath: /tmp
       volumes:
+        - name: tls
+          secret:
+            secretName: wfnav-lcore-tls
         - name: config
           configMap:
             name: wfnav-lcore-config

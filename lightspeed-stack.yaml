@@ -3,6 +3,9 @@ name: RHOAI Agent
 service:
   host: ${env.LCORE_BIND_HOST:=127.0.0.1}
   port: ${env.LCORE_BIND_PORT:=8080}
+  tls_config:
+    tls_certificate_path: ${env.WFNAV_SERVICE_TLS:+/etc/wfnav/tls/tls.crt}
+    tls_key_path: ${env.WFNAV_SERVICE_TLS:+/etc/wfnav/tls/tls.key}
   auth_enabled: ${env.LCORE_AUTH_ENABLED:=false}
   workers: 1
   color_log: true

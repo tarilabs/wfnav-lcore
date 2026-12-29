@@ -49,23 +49,40 @@ make deploy
 
 ## Verify
 
-Ingress is denied by default during development. The ClusterIP uses HTTP.
-Use a local tunnel with project port-forward permissions. Configure service
-TLS and allow selected workloads in NetworkPolicy before direct client access.
+OpenShift issues the `wfnav-lcore-tls` serving Secret. The Deployment sets
+`WFNAV_SERVICE_TLS` and serves HTTPS on port 8443. Leave the variable unset
+for local HTTP. NetworkPolicy denies ingress until a client is allowed.
 No Route is created.
 
-```sh
-oc -n rhoai-wfnav port-forward service/wfnav-lcore 18080:8080
-```
-
-In another terminal, use a logged-in consumer identity.
+Run an authenticated query with the current `oc` identity.
 
 ```sh
-oc auth can-i get /ls-access
-make status PORT=18080
-LCORE_AUTH_MODULE=k8s make ask PORT=18080
+make cluster-ask
+make cluster-ask QUESTION="List my data science projects"
 ```
 
+The target opens a temporary loopback port-forward, prints the JSON response
+and closes the tunnel. It skips TLS certificate verification only for this
+local connection. No CA installation is required.
+
+Check readiness without installing a CA on the laptop.
+
+```sh
+oc -n rhoai-wfnav rollout status deployment/wfnav-lcore
+oc -n rhoai-wfnav port-forward service/wfnav-lcore 18443:8443
+```
+
+In another terminal, use the service CA for this request only (Bash or Zsh).
+
+```sh
+host=wfnav-lcore.rhoai-wfnav.svc
+curl --fail --noproxy "$host" --resolve "$host:18443:127.0.0.1" \
+  --cacert <(oc -n rhoai-wfnav get configmap openshift-service-ca.crt \
+    -o jsonpath='{.data.service-ca\.crt}') \
+  "https://$host:18443/readiness"
+```
+
+Use a consumer identity with `oc auth can-i get /ls-access` for MCP tests.
 Check for successful MCP calls and projects visible to that user.
 Repeat with another user and verify project and conversation isolation.
 Check that a user without the access grant receives HTTP 403.
@@ -78,7 +95,7 @@ The ConfigMap mount is temporary for fast iteration. Run `make deploy`
 after edits. Changes to the YAML, any .env value or the MCP Route host
 trigger pod replacement.
 Retire old generated Secrets after verifying the rollout.
-For image-only updates on `latest`, run
+After serving certificate rotation or image-only updates on `latest`, run
 `oc -n rhoai-wfnav rollout restart deployment/wfnav-lcore`.
 
 Once stable, copy lightspeed-stack.yaml into the image at
