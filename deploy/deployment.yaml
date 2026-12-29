@@ -1,0 +1,113 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wfnav-lcore
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: wfnav-lcore
+  template:
+    metadata:
+      labels:
+        app: wfnav-lcore
+    spec:
+      serviceAccountName: wfnav-lcore
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: lightspeed
+          image: ghcr.io/tarilabs/wfnav-lcore:latest
+          imagePullPolicy: Always
+          args:
+            - -c
+            - /etc/lightspeed-stack.yaml
+            - --synthesized-config-output
+            - /tmp/lightspeed-generated/run.yaml
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: LCORE_BIND_HOST
+              value: "0.0.0.0"
+            - name: LCORE_AUTH_ENABLED
+              value: "true"
+            - name: LCORE_AUTH_MODULE
+              value: k8s
+            - name: LCORE_MCP_AUTH
+              value: kubernetes
+            - name: RHOAI_MCP_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: wfnav-lcore-endpoints
+                  key: RHOAI_MCP_BASE_URL
+            - name: ENMAAS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wfnav-lcore-enmaas
+                  key: ENMAAS_API_KEY
+            - name: OTEL_SDK_DISABLED
+              value: "true"
+            - name: HOME
+              value: /tmp
+            - name: XDG_CACHE_HOME
+              value: /tmp/.cache
+            - name: SQL_STORE_PATH
+              value: /data/sql.db
+            - name: KV_STORE_PATH
+              value: /data/kv.db
+            - name: WFNAV_AGENT_STEPS_DB
+              value: /data/agent-steps.db
+            - name: WFNAV_FILES
+              value: /data/files
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 2Gi
+          startupProbe:
+            httpGet:
+              path: /readiness
+              port: http
+            failureThreshold: 60
+            periodSeconds: 5
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /readiness
+              port: http
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /liveness
+              port: http
+            timeoutSeconds: 5
+          volumeMounts:
+            # Temporary for fast iteration. Remove when the image versions
+            # the runtime and lightspeed-stack.yaml together.
+            - name: config
+              mountPath: /etc/lightspeed-stack.yaml
+              subPath: lightspeed-stack.yaml
+              readOnly: true
+            - name: state
+              mountPath: /data
+            - name: scratch
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: wfnav-lcore-config
+        - name: state
+          persistentVolumeClaim:
+            claimName: wfnav-lcore
+        - name: scratch
+          emptyDir: {}

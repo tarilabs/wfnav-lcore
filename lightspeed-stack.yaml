@@ -1,9 +1,9 @@
-name: RHOAI Local Agent
+name: RHOAI Agent
 
 service:
   host: ${env.LCORE_BIND_HOST:=127.0.0.1}
   port: ${env.LCORE_BIND_PORT:=8080}
-  auth_enabled: false
+  auth_enabled: ${env.LCORE_AUTH_ENABLED:=false}
   workers: 1
   color_log: true
   access_log: true
@@ -81,14 +81,9 @@ agent_step_persistence:
   sqlite:
     db_path: ${env.WFNAV_AGENT_STEPS_DB:=/tmp/wfnav-agent-steps.db}
 
-# Local auth is disabled. ask.py supplies the oc token in MCP-HEADERS because
-# rhoai-mcp uses Authorization: client.
-# In-cluster, enable service.auth_enabled, set authentication.module to k8s,
-# and set rhoai-mcp authorization_headers.Authorization to kubernetes. Lightspeed
-# validates the incoming user bearer and forwards it to MCP. Verify the OAuth
-# token works for Lightspeed authentication and rhoai-mcp Kubernetes API calls.
 authentication:
-  module: noop
+  module: ${env.LCORE_AUTH_MODULE:=noop}
+  skip_for_health_probes: true
 
 user_data_collection:
   feedback_enabled: false
@@ -109,7 +104,7 @@ mcp_servers:
   - name: rhoai-mcp
     url: ${env.RHOAI_MCP_BASE_URL}/mcp
     authorization_headers:
-      Authorization: client
+      Authorization: ${env.LCORE_MCP_AUTH:=client}
 
 customization:
   system_prompt: >-

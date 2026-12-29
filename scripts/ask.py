@@ -20,14 +20,15 @@ def main():
     question = " ".join(sys.argv[1:]) or os.environ.get(
         "QUESTION", "Which data science projects are available on my cluster?"
     )
+    headers = {"Content-Type": "application/json", "X-LCS-Merge-Server-Tools": "true"}
+    if os.environ.get("LCORE_AUTH_MODULE") == "k8s":
+        headers["Authorization"] = "Bearer " + token
+    else:
+        headers["MCP-HEADERS"] = json.dumps({"rhoai-mcp": {"Authorization": "Bearer " + token}})
     request = urllib.request.Request(
         os.environ.get("LCORE_URL", "http://127.0.0.1:8080").rstrip("/") + "/v1/responses",
         data=json.dumps({"model": "openai/rits/zai-org/glm-5-3", "input": question}).encode(),
-        headers={
-            "Content-Type": "application/json",
-            "X-LCS-Merge-Server-Tools": "true",
-            "MCP-HEADERS": json.dumps({"rhoai-mcp": {"Authorization": "Bearer " + token}}),
-        },
+        headers=headers,
     )
     try:
         with urllib.request.urlopen(request, timeout=300) as response:

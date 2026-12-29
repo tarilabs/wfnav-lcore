@@ -1,0 +1,10 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wfnav-lcore
+spec:
+  podSelector:
+    matchLabels:
+      app: wfnav-lcore
+  policyTypes: [Ingress]
+  ingress: []

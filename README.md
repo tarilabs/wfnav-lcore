@@ -1,4 +1,6 @@
-# Local RHOAI agent
+# RHOAI agent
+
+[OpenShift deployment](deploy/README.md) · [Local development](#run)
 
 Lightspeed Core Stack with RHOAI MCP and EnMaaS GLM. Configuration follows
 `../lightspeed-stack/demo/lightspeed-stack-demo.yaml`.
@@ -16,7 +18,7 @@ Set `RHOAI_MCP_BASE_URL` to the current route origin for native and Podman runs.
 Use the scheme and hostname with no trailing slash. Restart the stack when the route changes.
 
 ```sh
-export RHOAI_MCP_BASE_URL=https://rhoai-mcp-rhoai-mcp.apps.(...redacted...).devshift.org
+export RHOAI_MCP_BASE_URL="https://${MCP_ROUTE_HOST}"
 ```
 
 ### Native macOS with uv

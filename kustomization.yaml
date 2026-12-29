@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: rhoai-wfnav
+resources:
+  - deploy/deployment.yaml
+  - deploy/service.yaml
+  - deploy/serviceaccount.yaml
+  - deploy/networkpolicy.yaml
+  - deploy/pvc.yaml
+
+# Temporary for fast iteration. Bake the config into the image later
+# so the runtime and configuration share one version.
+configMapGenerator:
+  - name: wfnav-lcore-config
+    files:
+      - lightspeed-stack.yaml
+
+secretGenerator:
+  - name: wfnav-lcore-enmaas
+    envs:
+      - .env
